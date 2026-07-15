@@ -23,16 +23,29 @@ public class InventoryService {
     }
 
     public List<Product> getFilteredProducts(List<String> categories, Double minPrice, Double maxPrice, Integer minRating, String sortBy) {
+
+        // Server-side validation: if the range is inverted (e.g. a manipulated/bad request),
+        // swap the bounds instead of silently returning zero results.
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            double temp = minPrice;
+            minPrice = maxPrice;
+            maxPrice = temp;
+        }
+
+        final Double finalMinPrice = minPrice;
+        final Double finalMaxPrice = maxPrice;
+
         return masterInventory.stream()
                 // Combinatorial Intersect Filtering with Graceful Null Handling
                 .filter(p -> categories == null || categories.isEmpty() || categories.contains(p.getCategory()))
-                .filter(p -> minPrice == null || p.getPrice() >= minPrice)
-                .filter(p -> maxPrice == null || p.getPrice() <= maxPrice)
+                .filter(p -> finalMinPrice == null || p.getPrice() >= finalMinPrice)
+                .filter(p -> finalMaxPrice == null || p.getPrice() <= finalMaxPrice)
                 .filter(p -> minRating == null || p.getRating() >= minRating)
                 // The Vibe Check: Sorting
                 .sorted((p1, p2) -> {
                     if (sortBy == null || sortBy.isEmpty()) return 0; // Default: no sort
                     if (sortBy.equals("priceAsc")) return p1.getPrice().compareTo(p2.getPrice());
+                    if (sortBy.equals("priceDesc")) return p2.getPrice().compareTo(p1.getPrice());
                     if (sortBy.equals("ratingDesc")) return p2.getRating().compareTo(p1.getRating());
                     return 0;
                 })

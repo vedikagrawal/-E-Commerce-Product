@@ -21,8 +21,37 @@
         .filter-group { margin-bottom: 1.5rem; }
         .filter-group h3 { font-size: 0.875rem; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
         .filter-label { display: block; margin-bottom: 0.5rem; cursor: pointer; }
-        .price-inputs { display: flex; gap: 0.5rem; }
-        .price-inputs input { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; }
+        .filter-hint { font-size: 0.75rem; color: #9ca3af; margin-top: 0.5rem; }
+
+        /* Dual Price Range Slider */
+        .price-range-label { font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 0.75rem; }
+        .slider-track-wrapper { position: relative; height: 36px; }
+        .slider-track-wrapper .track-bg {
+            position: absolute; top: 16px; left: 0; right: 0; height: 4px;
+            background: var(--border); border-radius: 2px;
+        }
+        .slider-track-wrapper .track-active {
+            position: absolute; top: 16px; height: 4px;
+            background: var(--primary); border-radius: 2px;
+        }
+        .slider-track-wrapper input[type="range"] {
+            position: absolute; top: 0; left: 0; width: 100%; height: 36px;
+            margin: 0; background: transparent; pointer-events: none;
+            -webkit-appearance: none; appearance: none;
+        }
+        .slider-track-wrapper input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; pointer-events: auto;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: var(--primary); border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3); cursor: pointer; margin-top: 8px;
+        }
+        .slider-track-wrapper input[type="range"]::-moz-range-thumb {
+            pointer-events: auto; width: 18px; height: 18px; border-radius: 50%;
+            background: var(--primary); border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3); cursor: pointer;
+        }
+        .slider-track-wrapper input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
+        .slider-track-wrapper input[type="range"]::-moz-range-track { background: transparent; }
 
         /* Main Content Styles */
         .main-content { padding: 2rem; box-sizing: border-box; }
@@ -60,9 +89,12 @@
 
             <div class="filter-group">
                 <h3>Price Range</h3>
-                <div class="price-inputs">
-                    <input type="number" id="minPrice" placeholder="Min $" min="0">
-                    <input type="number" id="maxPrice" placeholder="Max $" min="0">
+                <div class="price-range-label" id="priceRangeLabel">$0 - $300</div>
+                <div class="slider-track-wrapper">
+                    <div class="track-bg"></div>
+                    <div class="track-active" id="trackActive"></div>
+                    <input type="range" id="minPrice" min="0" max="300" step="5" value="0">
+                    <input type="range" id="maxPrice" min="0" max="300" step="5" value="300">
                 </div>
             </div>
 
@@ -73,6 +105,7 @@
                 <label class="filter-label"><input type="radio" name="rating" value="3"> 3+ Stars</label>
                 <label class="filter-label"><input type="radio" name="rating" value="2"> 2+ Stars</label>
                 <label class="filter-label"><input type="radio" name="rating" value="1"> 1+ Star</label>
+                <div class="filter-hint">Click a selected rating again to clear it</div>
             </div>
         </form>
     </aside>
@@ -85,6 +118,7 @@
                 <select id="sortBy">
                     <option value="">Recommended</option>
                     <option value="priceAsc">Price: Low to High</option>
+                    <option value="priceDesc">Price: High to Low</option>
                     <option value="ratingDesc">Top Rated First</option>
                 </select>
             </div>
@@ -96,6 +130,36 @@
 </div>
 
 <script>
+    const minPriceEl = document.getElementById('minPrice');
+    const maxPriceEl = document.getElementById('maxPrice');
+    const priceRangeLabel = document.getElementById('priceRangeLabel');
+    const trackActive = document.getElementById('trackActive');
+
+    // Keeps the two handles from crossing over each other, and repaints the highlighted track + label
+    function updatePriceSliderUI() {
+        let min = parseInt(minPriceEl.value, 10);
+        let max = parseInt(maxPriceEl.value, 10);
+
+        if (min > max) {
+            // whichever handle just moved "wins" the crossover, so the other one snaps to match it
+            if (document.activeElement === minPriceEl) {
+                max = min;
+                maxPriceEl.value = max;
+            } else {
+                min = max;
+                minPriceEl.value = min;
+            }
+        }
+
+        const sliderMax = parseInt(minPriceEl.max, 10);
+        const leftPct = (min / sliderMax) * 100;
+        const rightPct = (max / sliderMax) * 100;
+        trackActive.style.left = leftPct + '%';
+        trackActive.style.width = (rightPct - leftPct) + '%';
+
+        priceRangeLabel.textContent = `$${min} - $${max}`;
+    }
+
     // The core fetch function that instantly updates the grid
     async function fetchProducts() {
         const params = new URLSearchParams();
@@ -105,11 +169,9 @@
             params.append('categories', cb.value);
         });
 
-        // 2. Price Bounds
-        const minPrice = document.getElementById('minPrice').value;
-        const maxPrice = document.getElementById('maxPrice').value;
-        if(minPrice) params.append('minPrice', minPrice);
-        if(maxPrice) params.append('maxPrice', maxPrice);
+        // 2. Price Bounds (dual-point slider)
+        params.append('minPrice', minPriceEl.value);
+        params.append('maxPrice', maxPriceEl.value);
 
         // 3. Rating
         const ratingNode = document.querySelector('input[name="rating"]:checked');
@@ -163,15 +225,37 @@
     // Reset button functionality
     function resetFilters() {
         document.getElementById('filterForm').reset();
+        minPriceEl.value = 0;
+        maxPriceEl.value = 300;
+        updatePriceSliderUI();
         document.getElementById('sortBy').value = '';
         fetchProducts(); // instantly re-fetch full inventory
     }
 
     // Attach event listeners for INSTANT state feedback
-    document.getElementById('filterForm').addEventListener('input', fetchProducts);
+    minPriceEl.addEventListener('input', () => { updatePriceSliderUI(); fetchProducts(); });
+    maxPriceEl.addEventListener('input', () => { updatePriceSliderUI(); fetchProducts(); });
+    document.querySelectorAll('.cat-filter').forEach(el => {
+        el.addEventListener('input', fetchProducts);
+    });
     document.getElementById('sortBy').addEventListener('change', fetchProducts);
 
-    // Initial load
+    // Rating radios: clicking an already-selected rating clears it (native radios can't do this alone)
+    document.querySelectorAll('input[name="rating"]').forEach(radio => {
+        radio.addEventListener('mousedown', function () {
+            this._wasChecked = this.checked;
+        });
+        radio.addEventListener('click', function () {
+            if (this._wasChecked) {
+                this.checked = false;
+                fetchProducts();
+            }
+        });
+        radio.addEventListener('input', fetchProducts);
+    });
+
+    // Initial paint + load
+    updatePriceSliderUI();
     fetchProducts();
 </script>
 </body>
