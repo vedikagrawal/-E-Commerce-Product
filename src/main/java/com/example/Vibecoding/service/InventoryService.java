@@ -20,6 +20,19 @@ public class InventoryService {
         masterInventory.add(new Product(5L, "Leather Boots", "Footwear", 150.0, 4, "https://via.placeholder.com/150"));
         masterInventory.add(new Product(6L, "Denim Jacket", "Apparel", 90.0, 4, "https://via.placeholder.com/150"));
         masterInventory.add(new Product(7L, "Bluetooth Speaker", "Electronics", 45.0, 2, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(8L, "Gaming Laptop", "Electronics", 950.0, 5, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(9L, "Wireless Mouse", "Electronics", 20.0, 3, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(10L, "Formal Shirt", "Apparel", 40.0, 3, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(11L, "Summer Dress", "Apparel", 55.0, 4, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(12L, "Hiking Boots", "Footwear", 130.0, 5, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(13L, "Canvas Sneakers", "Footwear", 60.0, 3, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(14L, "Noise Cancelling Earbuds", "Electronics", 180.0, 4, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(15L, "Wool Sweater", "Apparel", 70.0, 4, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(16L, "Flip Flops", "Footwear", 15.0, 2, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(17L, "Smartphone", "Electronics", 699.0, 5, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(18L, "Yoga Pants", "Apparel", 35.0, 3, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(19L, "Formal Loafers", "Footwear", 110.0, 4, "https://via.placeholder.com/150"));
+        masterInventory.add(new Product(20L, "Portable Charger", "Electronics", 30.0, 3, "https://via.placeholder.com/150"));
     }
 
     public List<Product> getFilteredProducts(List<String> categories, Double minPrice, Double maxPrice, Integer minRating, String sortBy) {
